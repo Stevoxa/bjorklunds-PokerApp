@@ -85,9 +85,16 @@ så att språkstatistiken på GitHub speglar appen och inte verktygen.
 
 ## Om pizzamenyn
 
-Menyn och priserna är en ögonblicksbild från [nybodainn.se/meny](https://www.nybodainn.se/meny), hämtad i mars 2026.
+Menyn och priserna är en ögonblicksbild av [nybodainn.se/meny](https://www.nybodainn.se/meny).
 De ligger inlästa i appen för att fungera offline och uppdateras för hand i `MENU_RAW` i `index.html`
 när Nyboda Inn ändrar prislistan. Appen har inget samband med restaurangen.
+
+Samtliga 61 pizzor stämde med restaurangens meny vid kontroll 21 oktober 2026, både i namn,
+pris och pålägg. Undantaget är familjepizza för nr 50–52, där menyn inte anger något pris alls —
+appen räknar med 450 kr, samma som för nr 31–44 och 45–49.
+
+Appen känner inte till tilläggen under *Extra för pizza* (15–35 kr per ingrediens, glutenfri botten 35 kr,
+gånger tre på familjepizza). Beställer någon extra pålägg får mellanskillnaden läggas in under **Övriga utlägg**.
 
 ## Licens
 

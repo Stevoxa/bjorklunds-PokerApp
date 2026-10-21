@@ -1,0 +1,3 @@
+# scripts/ är hjälpverktyg för att generera ikoner, inte en del av appen.
+# Håll dem utanför språkstatistiken på GitHub.
+scripts/** linguist-vendored

@@ -1,0 +1,37 @@
+{
+  "name": "bjorklunds-pokerapp",
+  "version": "1.0.0",
+  "description": "PWA för pokerkvällar: deltagare, pizza från Nyboda Inn, gemensamma utlägg och marker.",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Stevoxa/bjorklunds-PokerApp.git"
+  },
+  "keywords": [
+    "pwa",
+    "offline-first",
+    "service-worker",
+    "expense-splitting",
+    "poker"
+  ],
+  "author": "Stefan Björklund",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Stevoxa/bjorklunds-PokerApp/issues"
+  },
+  "homepage": "https://stevoxa.github.io/bjorklunds-PokerApp/",
+  "devDependencies": {
+    "eslint": "^10.2.0",
+    "globals": "^17.5.0",
+    "vitest": "^5.0.5"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  }
+}

@@ -1,16 +1,15 @@
-const CACHE = 'bjorklund-poker-v4';
+const CACHE = 'bjorklund-poker-v5';
 const CORE = [
   './',
   './index.html',
+  './lib/settle.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './images/loga_bjorklund.png',
+  './images/toggle-icon-pizza.png',
+  './images/toggle-icon-poker.png',
   './images/splash.mp4',
-  './images/splash.webm',
-  // Bakåtkompatibilitet om någon råkat lägga filerna i "image/"
-  './image/splash.mp4',
-  './image/splash.webm',
 ];
 
 self.addEventListener('install', (e) => {

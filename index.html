@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0d2a1f" />
   <meta name="description" content="Hantera pokerkvällar, pizza från Nyboda Inn och gemensamma utlägg." />
-  <title>bjorklunds_pokerapp</title>
+  <title>Björklunds PokerApp</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -744,7 +744,7 @@
   <div id="splash" aria-hidden="false">
     <video id="splashVideo" playsinline muted preload="auto" style="display: none"></video>
     <div id="splashFallback">
-      <img class="splash-logo" src="images/loga_bjorklund.png" alt="Björklunds Poker App" width="320" height="180" decoding="async" />
+      <img class="splash-logo" src="images/loga_bjorklund.png" alt="Björklunds PokerApp" width="320" height="119" decoding="async" />
       <div class="sub">Laddar</div>
     </div>
   </div>
@@ -752,8 +752,8 @@
   <main id="app" hidden>
     <header class="app-header">
       <div class="brand-lockup">
-        <img class="header-logo" src="images/loga_bjorklund.png" alt="" width="260" height="90" decoding="async" />
-        <h1 class="sr-only">bjorklunds_pokerapp</h1>
+        <img class="header-logo" src="images/loga_bjorklund.png" alt="" width="260" height="97" decoding="async" />
+        <h1 class="sr-only">Björklunds PokerApp</h1>
       </div>
       <div class="top-controls">
         <button type="button" id="btnPeopleTop" class="top-nav-btn active">Deltagare</button>
@@ -1285,52 +1285,9 @@ F06|Familjepizza (nr 50-52)|450
         return state.participants.filter((p) => p.pokerOn !== false);
       }
 
-      function settleTransfers(balances) {
-        const toCents = (v) => Math.round((Number(v) || 0) * 100);
-        const debtors = [];
-        const creditors = [];
-
-        Object.entries(balances).forEach(([name, net]) => {
-          const cents = toCents(net);
-          if (cents < 0) debtors.push({ name, amount: -cents });
-          else if (cents > 0) creditors.push({ name, amount: cents });
-        });
-
-        const transfers = [];
-
-        // Steg 1: exakta matchningar först. Detta minskar ofta antalet transaktioner.
-        debtors.sort((a, b) => b.amount - a.amount);
-        creditors.sort((a, b) => b.amount - a.amount);
-        for (let i = 0; i < debtors.length; i++) {
-          const d = debtors[i];
-          if (d.amount <= 0) continue;
-          const j = creditors.findIndex((c) => c.amount === d.amount);
-          if (j === -1) continue;
-          const c = creditors[j];
-          transfers.push({ from: d.name, to: c.name, amount: d.amount / 100 });
-          d.amount = 0;
-          c.amount = 0;
-        }
-
-        const debtLeft = debtors.filter((d) => d.amount > 0).sort((a, b) => b.amount - a.amount);
-        const credLeft = creditors.filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount);
-
-        // Steg 2: greedy på resterande belopp.
-        let i = 0;
-        let j = 0;
-        while (i < debtLeft.length && j < credLeft.length) {
-          const d = debtLeft[i];
-          const c = credLeft[j];
-          const pay = Math.min(d.amount, c.amount);
-          if (pay > 0) transfers.push({ from: d.name, to: c.name, amount: pay / 100 });
-          d.amount -= pay;
-          c.amount -= pay;
-          if (d.amount === 0) i++;
-          if (c.amount === 0) j++;
-        }
-
-        return transfers;
-      }
+      // settleTransfers och mergeBalances ligger i lib/settle.js och nås via
+      // window.PokerSettle. Modulen laddas nedan och körs efter det här skriptet,
+      // så den används bara inifrån händelsehanterare.
 
       /* ——— DOM ——— */
       const el = (id) => document.getElementById(id);
@@ -1720,10 +1677,7 @@ F06|Familjepizza (nr 50-52)|450
             if (splashVideo.style.display !== "block" && splashVideo.readyState < 2) tryVideo(urls, i + 1);
           }, 4200);
         };
-        tryVideo(
-          ["images/splash.mp4", "images/splash.webm", "image/splash.mp4", "image/splash.webm", "splash.mp4", "splash.webm"],
-          0
-        );
+        tryVideo(["images/splash.mp4"], 0);
       }
 
       function fillPizzaSelect(filter) {
@@ -2348,39 +2302,22 @@ F06|Familjepizza (nr 50-52)|450
           out.innerHTML = `<div class="warn">${errs.map((x) => escapeHtml(x)).join("<br/>")}</div>`;
           return;
         }
-        const merged = {};
-        state.participants.forEach((p) => {
-          merged[p.name] = 0;
+        const merged = window.PokerSettle.mergeBalances({
+          participants: state.participants,
+          pizza: { total: pt, paidById: state.pizzaPaidById, group: pizzaGroup },
+          otherExpenses: state.otherExpenses,
+          pokerGroup,
+          pokerNets: state.pokerSnapshot ? state.pokerSnapshot.nets : null,
         });
-        const allGroup = state.participants.slice();
-        const addShared = (total, payerId, group) => {
-          if (!payerId || total <= 0) return;
-          if (!group || !group.length) return;
-          const payer = state.participants.find((x) => x.id === payerId);
-          if (!payer) return;
-          const share = total / group.length;
-          group.forEach((p) => {
-            merged[p.name] -= share;
-          });
-          merged[payer.name] += total;
-        };
-
-        addShared(pt, state.pizzaPaidById, pizzaGroup);
-        state.otherExpenses.forEach((e) => addShared(Number(e.amount) || 0, e.paidById, allGroup));
-        if (state.pokerSnapshot) {
-          pokerGroup.forEach((p) => {
-            merged[p.name] += state.pokerSnapshot.nets[p.name] || 0;
-          });
-        }
 
         // Säkerhetskontroll: netton ska summera till ~0 innan settlement.
-        const mergedTotal = Object.values(merged).reduce((a, b) => a + (Number(b) || 0), 0);
-        if (Math.abs(mergedTotal) > 0.02) {
+        const mergedTotal = window.PokerSettle.balanceDrift(merged);
+        if (Math.abs(mergedTotal) > window.PokerSettle.BALANCE_EPSILON) {
           out.innerHTML = `<div class="warn">Internt balansfel i avräkningen (${formatKr(mergedTotal)}). Kontrollera inmatningen och kör igen.</div>`;
           return;
         }
 
-        const transfers = settleTransfers(merged);
+        const transfers = window.PokerSettle.settleTransfers(merged);
         let html = "";
         if (!transfers.length) {
           html = "<p style=\"margin:0.5rem 0 0\">Samlat: alla är kvitt — inga betalningar behövs.</p>";
@@ -2630,6 +2567,11 @@ F06|Familjepizza (nr 50-52)|450
       setupSwipeTabs();
       runSplash();
     })();
+  </script>
+  <script type="module">
+    // Avräkningslogiken är utbruten för att kunna enhetstestas, se lib/settle.js.
+    import { mergeBalances, settleTransfers, balanceDrift, BALANCE_EPSILON } from "./lib/settle.js";
+    window.PokerSettle = { mergeBalances, settleTransfers, balanceDrift, BALANCE_EPSILON };
   </script>
 </body>
 </html>
